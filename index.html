@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件与文件夹整理归类 · 香槟金工具箱</title>
+    <!-- 引入外部库：SheetJS 解析Excel, JSZip 打包, Font Awesome 图标 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            background: linear-gradient(145deg, #f7e8d5 0%, #e5d4b5 40%, #dac09a 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .glass-panel {
+            width: 1300px;
+            max-width: 100%;
+            background: rgba(255, 250, 240, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 48px;
+            box-shadow: 0 25px 50px -8px rgba(90, 60, 30, 0.3), inset 0 2px 4px rgba(255, 245, 225, 0.8);
+            padding: 30px 35px;
+            border: 1px solid rgba(255, 235, 200, 0.7);
+        }
+
+        h1 {
+            font-size: 2.6rem;
+            font-weight: 400;
+            letter-spacing: 2px;
+            color: #5e4b3a;
+            text-shadow: 2px 2px 8px rgba(255, 235, 190, 0.8);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        h1 i {
+            font-size: 2.8rem;
+            color: #b89b7a;
+            filter: drop-shadow(0 4px 6px #dcc29e);
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: #7b6248;
+            margin-bottom: 30px;
+            padding-left: 10px;
+            border-left: 5px solid #c7a77b;
+            background: linear-gradient(90deg, rgba(200, 170, 130, 0.2), transparent);
+            padding: 10px 20px;
+            border-radius: 40px 8px 8px 40px;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 22px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(250, 240, 225, 0.7);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            padding: 22px 20px;
+            border: 1px solid #eddbba;
+            box-shadow: 0 15px 25px -10px rgba(100, 70, 40, 0.25), inset 0 0 0 1px #fff6e5;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            background: rgba(255, 245, 230, 0.8);
+            box-shadow: 0 20px 30px -8px #a38763;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.4rem;
+            font-weight: 500;
+            color: #6e5440;
+            margin-bottom: 20px;
+            border-bottom: 2px dashed #d0b694;
+            padding-bottom: 10px;
+        }
+
+        .card-header i {
+            font-size: 1.8rem;
+            color: #b28b62;
+        }
+
+        .upload-area {
+            border: 2px dotted #c7aa83;
+            border-radius: 26px;
+            padding: 20px 10px;
+            text-align: center;
+            background: rgba(240, 225, 200, 0.4);
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .upload-area:hover {
+            background: #ecdbba;
+            border-color: #a77c54;
+        }
+
+        .upload-area i {
+            font-size: 2.4rem;
+            color: #9f8263;
+        }
+
+        .file-list {
+            max-height: 160px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            background: #fcf5e9;
+            border-radius: 20px;
+            padding: 10px 12px;
+            margin-top: 10px;
+            border: 1px solid #ebd5b8;
+            color: #4e3f2f;
+        }
+
+        .file-list-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 0;
+            border-bottom: 1px solid #eedbc5;
+        }
+
+        .badge {
+            background: #dabb9b;
+            color: #3e2e1f;
+            border-radius: 40px;
+            padding: 2px 12px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .action-btn {
+            background: linear-gradient(135deg, #eedbc5, #dcc29e);
+            border: none;
+            border-radius: 60px;
+            padding: 10px 24px;
+            font-size: 1rem;
+            font-weight: 500;
+            color: #5b4635;
+            box-shadow: 0 6px 12px #bba27d, 0 2px 4px #fff3e0 inset;
+            cursor: pointer;
+            transition: 0.1s;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            border: 1px solid #f7e1c0;
+        }
+
+        .action-btn:active {
+            transform: scale(0.97);
+            box-shadow: 0 2px 6px #9f8465;
+        }
+
+        .action-btn.special {
+            background: linear-gradient(145deg, #d8c0a0, #c7a97e);
+            color: #3f2f1f;
+            font-size: 1.2rem;
+            padding: 16px 36px;
+        }
+
+        .footer-zone {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            margin-top: 25px;
+            background: rgba(220, 200, 170, 0.4);
+            border-radius: 60px;
+            padding: 15px 25px;
+        }
+
+        .instruction {
+            background: rgba(210, 180, 140, 0.25);
+            border-radius: 36px;
+            padding: 20px 28px;
+            margin-top: 20px;
+            border: 1px solid #ebd1b2;
+            backdrop-filter: blur(4px);
+            color: #4d3a27;
+        }
+
+        .instruction i {
+            color: #b28b54;
+            margin-right: 8px;
+        }
+
+        .instruction ul {
+            list-style-type: none;
+            margin-top: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .instruction li {
+            flex: 1 1 200px;
+            font-size: 0.95rem;
+        }
+
+        .warning-note {
+            background: #dbb99070;
+            border-radius: 30px;
+            padding: 6px 18px;
+            color: #6f4f2c;
+            font-size: 0.9rem;
+        }
+
+        .clear-btn {
+            background: none;
+            border: 1px solid #b3926e;
+            border-radius: 30px;
+            padding: 4px 16px;
+            color: #6f543b;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: 0.1s;
+        }
+
+        .clear-btn:hover {
+            background: #dbbc97;
+            color: #2f1f0f;
+        }
+
+        hr {
+            border: 1px solid #e9cfb0;
+            margin: 16px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="glass-panel">
+    <h1>
+        <i class="fas fa-folder-tree"></i> 
+        文件与文件夹整理归类
+        <span style="font-size: 1rem; background: #cfb697; border-radius: 60px; padding: 5px 20px; color: #30271d; margin-left: auto;">v1.0 · 香槟金</span>
+    </h1>
+    <div class="subtitle">
+        <i class="fas fa-magic"></i> 上传对照表、散文件、空文件夹（内含占位文件），一键归整打包
+    </div>
+
+    <!-- 三列核心功能卡 -->
+    <div class="dashboard">
+        <!-- 卡片1: 对照表 -->
+        <div class="card">
+            <div class="card-header"><i class="fas fa-table"></i> 1. 对照表 (Excel)</div>
+            <div class="upload-area" id="excelUploadArea">
+                <i class="fas fa-file-excel"></i>
+                <p>点击或拖拽选择Excel文件<br><span style="font-size:0.8rem;">支持多个(合并映射)</span></p>
+                <input type="file" id="excelInput" multiple accept=".xls,.xlsx,.csv" style="display: none;">
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <span class="badge" id="excelCount">0 个文件</span>
+                <button class="clear-btn" id="clearExcelBtn"><i class="fas fa-times"></i> 清空</button>
+            </div>
+            <div class="file-list" id="excelFileList">
+                <div style="color:#a58763;">暂无对照表</div>
+            </div>
+            <div style="margin-top: 12px; background: #eddecb; border-radius: 24px; padding: 8px;">
+                <i class="fas fa-lightbulb" style="color:#846b48;"></i> 
+                <span style="font-size:0.85rem;">第一列: 文件名 (含后缀) , 第二列: 文件夹名</span>
+            </div>
+        </div>
+
+        <!-- 卡片2: 文件明细 -->
+        <div class="card">
+            <div class="card-header"><i class="fas fa-file-pdf"></i> 2. 文件明细 (PDF/图片)</div>
+            <div class="upload-area" id="fileUploadArea">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <p>点击选择PDF或图片<br><span style="font-size:0.8rem;">可多选</span></p>
+                <input type="file" id="fileInput" multiple accept=".pdf,image/*" style="display: none;">
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span class="badge" id="fileCount">0 个文件</span>
+                <button class="clear-btn" id="clearFilesBtn"><i class="fas fa-times"></i> 清空</button>
+            </div>
+            <div class="file-list" id="fileDetailList">
+                <div style="color:#a58763;">暂无明细文件</div>
+            </div>
+        </div>
+
+        <!-- 卡片3: 目标文件夹 (空文件夹需含占位文件) -->
+        <div class="card">
+            <div class="card-header"><i class="fas fa-folder-open"></i> 3. 目标空文件夹</div>
+            <div class="upload-area" id="folderUploadArea">
+                <i class="fas fa-folder-plus"></i>
+                <p>选择含占位文件的空文件夹<br><span style="font-size:0.8rem;">可多次添加(保留结构)</span></p>
+                <input type="file" id="folderInput" multiple webkitdirectory style="display: none;">
+            </div>
+            <div style="display: flex; justify-content: space-between;">
+                <span class="badge" id="folderCount">0 个文件夹结构</span>
+                <button class="clear-btn" id="clearFoldersBtn"><i class="fas fa-times"></i> 清空</button>
+            </div>
+            <div class="file-list" id="folderPathList">
+                <div style="color:#a58763;">暂无文件夹 (请在每个文件夹内放一个.keep占位文件)</div>
+            </div>
+            <div class="warning-note" style="margin-top: 10px;">
+                <i class="fas fa-info-circle"></i> 占位文件(如.keep)只用于识别目录，不会混入打包
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部操作栏 -->
+    <div class="footer-zone">
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button class="action-btn" id="resetAllBtn"><i class="fas fa-redo-alt"></i> 重置所有</button>
+            <span class="warning-note"><i class="fas fa-lightbulb"></i> 同名文件夹冲突时取第一个</span>
+        </div>
+        <button class="action-btn special" id="packDownloadBtn"><i class="fas fa-download"></i> 归类打包并下载</button>
+    </div>
+
+    <!-- 使用说明 -->
+    <div class="instruction">
+        <i class="fas fa-clipboard-list"></i> <strong>使用说明（必读）</strong>
+        <ul>
+            <li>📂 准备一个Excel：第一列=文件名(含后缀)，第二列=目标文件夹名(如“合同”)；可上传多个合并。</li>
+            <li>📄 上传需要整理的PDF/图片文件(可多选)。</li>
+            <li>📁 上传“空文件夹”：因为浏览器限制，请在每个空文件夹内放一个占位文件(例如.keep或任意文件)。工具会读取文件夹结构，忽略占位文件本身。</li>
+            <li>⚡ 文件夹名冲突时自动采用第一个出现的路径，建议保持名称唯一。</li>
+            <li>📦 点击“归类打包”生成ZIP，内含：文件按对照表放入对应文件夹，未匹配的放入“未匹配”目录。</li>
+            <li>✨ 所有处理在浏览器本地完成，不上传服务器。</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ---------- 全局状态 ----------
+        // 对照表映射: { 文件名: 文件夹名 }
+        let fileToFolderMap = {};
+
+        // 上传的明细文件: 数组存放 { name, file }
+        let detailFiles = [];
+
+        // 目标文件夹路径集合 (去重, 保留完整相对路径, 例如 "docs/合同" )
+        let folderPathsSet = new Set();  
+
+        // 额外存储: 文件夹路径的列表(用于显示) , 以及构建 basename 到 paths 的映射
+        let folderPathsArray = []; // 每次更新后重新计算
+
+        // ---------- 辅助函数 更新UI ----------
+        function updateExcelUI() {
+            const fileListDiv = document.getElementById('excelFileList');
+            const countSpan = document.getElementById('excelCount');
+            const files = Object.keys(fileToFolderMap);
+            countSpan.innerText = files.length + ' 个映射';
+            if (files.length === 0) {
+                fileListDiv.innerHTML = '<div style="color:#a58763;">暂无对照表</div>';
+            } else {
+                let html = '';
+                const entries = Object.entries(fileToFolderMap).slice(0, 10); // 显示前10
+                entries.forEach(([fname, folder]) => {
+                    html += `<div class="file-list-item"><i class="fas fa-file" style="color:#b28b62;"></i> <span style="flex-shrink:0; max-width:120px; overflow:hidden; text-overflow:ellipsis;">${fname}</span> → 📁 ${folder}</div>`;
+                });
+                if (files.length > 10) html += `<div>... 等共${files.length}条</div>`;
+                fileListDiv.innerHTML = html;
+            }
+        }
+
+        function updateFileDetailUI() {
+            const listDiv = document.getElementById('fileDetailList');
+            const countSpan = document.getElementById('fileCount');
+            countSpan.innerText = detailFiles.length + ' 个文件';
+            if (detailFiles.length === 0) {
+                listDiv.innerHTML = '<div style="color:#a58763;">暂无明细文件</div>';
+            } else {
+                let html = '';
+                detailFiles.slice(0, 8).forEach(f => {
+                    html += `<div class="file-list-item"><i class="fas fa-image" style="color:#a57c5a;"></i> ${f.name}</div>`;
+                });
+                if (detailFiles.length > 8) html += `<div>...... 等${detailFiles.length}个</div>`;
+                listDiv.innerHTML = html;
+            }
+        }
+
+        // 更新文件夹显示: 从 Set 构造 folderPathsArray, 并显示
+        function updateFolderUI() {
+            const listDiv = document.getElementById('folderPathList');
+            const countSpan = document.getElementById('folderCount');
+            folderPathsArray = Array.from(folderPathsSet).sort();
+            countSpan.innerText = folderPathsArray.length + ' 个目录';
+            if (folderPathsArray.length === 0) {
+                listDiv.innerHTML = '<div style="color:#a58763;">暂无文件夹，请上传(需要含占位文件)</div>';
+            } else {
+                let html = '';
+                folderPathsArray.slice(0, 8).forEach(p => {
+                    const basename = p.split('/').pop() || p;
+                    html += `<div class="file-list-item"><i class="fas fa-folder" style="color:#b28b62;"></i> ${p}  (${basename})</div>`;
+                });
+                if (folderPathsArray.length > 8) html += `<div>... 等共${folderPathsArray.length}个目录</div>`;
+                listDiv.innerHTML = html;
+            }
+        }
+
+        // 构建 basename 到路径数组的映射 (用于匹配)
+        function buildBasenameMap() {
+            const map = new Map(); // key: 小写basename, value: 路径数组(原始大小写)
+            folderPathsArray.forEach(path => {
+                // 提取最后一级作为 basename
+                const parts = path.split('/');
+                let basename = parts[parts.length-1];
+                if (!basename) basename = path; // 根？忽略根
+                const key = basename.toLowerCase(); // 忽略大小写匹配
+                if (!map.has(key)) map.set(key, []);
+                map.get(key).push(path);
+            });
+            return map;
+        }
+
+        // 重置所有
+        function resetAll() {
+            fileToFolderMap = {};
+            detailFiles = [];
+            folderPathsSet.clear();
+            folderPathsArray = [];
+            updateExcelUI();
+            updateFileDetailUI();
+            updateFolderUI();
+        }
+
+        // ---------- 解析Excel ----------
+        async function handleExcelUpload(files) {
+            for (let file of files) {
+                const ab = await file.arrayBuffer();
+                const wb = XLSX.read(ab, { type: 'array' });
+                const firstSheet = wb.SheetNames[0];
+                const sheet = wb.Sheets[firstSheet];
+                // 转为json, 默认第一行为标题, 但为了容错, 我们获取全部行数据, 手动取前两列
+                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+                if (rows.length < 2) continue; // 无数据
+                // 假设第一行是标题, 但我们直接取从索引1开始的行, 取第一列和第二列
+                for (let i = 1; i < rows.length; i++) {
+                    const row = rows[i];
+                    if (row.length < 2) continue;
+                    let fileName = (row[0] || '').toString().trim();
+                    let folderName = (row[1] || '').toString().trim();
+                    if (fileName === '' || folderName === '') continue;
+                    // 简单覆盖/追加
+                    fileToFolderMap[fileName] = folderName;
+                }
+            }
+            updateExcelUI();
+        }
+
+        // ---------- 处理文件夹上传(webkitdirectory) 提取目录路径 ----------
+        function handleFolderUpload(files) {
+            // files 是 FileList, 来自 webkitdirectory
+            // 遍历所有文件, 提取目录路径 (忽略文件本身)
+            const pathSet = new Set();
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                const relativePath = file.webkitRelativePath;
+                if (!relativePath) continue; // 保险
+                // 提取目录部分: 去掉最后一个斜杠后的文件名
+                const lastSlash = relativePath.lastIndexOf('/');
+                if (lastSlash === -1) continue; // 根目录文件, 但根目录我们可能不需要(忽略)
+                const dirPath = relativePath.substring(0, lastSlash);
+                if (dirPath) pathSet.add(dirPath);
+            }
+            // 合并到全局 Set
+            pathSet.forEach(p => folderPathsSet.add(p));
+            updateFolderUI();
+        }
+
+        // ---------- 打包下载 ----------
+        async function packAndDownload() {
+            if (Object.keys(fileToFolderMap).length === 0) {
+                alert('请先上传对照表(Excel)');
+                return;
+            }
+            if (detailFiles.length === 0) {
+                alert('请上传需要整理的文件(PDF/图片)');
+                return;
+            }
+            // 如果没有任何目标文件夹，也可以运行，只是会按照对照表新建文件夹，提示一下
+            if (folderPathsArray.length === 0) {
+                if (!confirm('您没有上传任何目标文件夹，文件将按对照表新建文件夹放入根目录。继续吗？')) return;
+            }
+
+            const zip = new JSZip();
+            const basenameMap = buildBasenameMap(); // 小写basename -> 路径数组
+            const unmatchedFolder = '未匹配'; // 存放未匹配对照表或文件夹的文件
+
+            // 用于记录已经处理过的文件(避免重名覆盖警告)
+            const processed = new Set();
+
+            // 遍历每个明细文件
+            for (let fObj of detailFiles) {
+                const fileName = fObj.name;
+                const file = fObj.file;
+
+                // 查找对照表
+                let targetFolder = fileToFolderMap[fileName];
+                if (!targetFolder) {
+                    // 没找到对应文件夹名，放入未匹配
+                    targetFolder = unmatchedFolder;
+                }
+
+                // 现在需要决定实际zip内路径: targetFolder 是对照表里的名字, 我们需要匹配到一个真实文件夹路径
+                let actualDir = '';
+                const lowerTarget = targetFolder.toLowerCase();
+                if (basenameMap.has(lowerTarget) && basenameMap.get(lowerTarget).length > 0) {
+                    // 取第一个路径 (如果有多个同名不同路径, 取第一个)
+                    actualDir = basenameMap.get(lowerTarget)[0];
+                } else {
+                    // 没有对应文件夹路径, 则在zip根创建该名字的文件夹
+                    actualDir = targetFolder; 
+                }
+
+                // 构建完整的zip路径: actualDir + 文件名 (避免重名)
+                // 注意: actualDir可能包含多级, 直接拼接
+                let zipPath = actualDir ? actualDir + '/' + fileName : fileName;
+                // 如果存在同名文件，加前缀 (简单处理，加数字)
+                let finalPath = zipPath;
+                let counter = 1;
+                while (processed.has(finalPath)) {
+                    const dotIndex = fileName.lastIndexOf('.');
+                    if (dotIndex > 0) {
+                        const name = fileName.substring(0, dotIndex);
+                        const ext = fileName.substring(dotIndex);
+                        finalPath = actualDir ? actualDir + '/' + name + '_' + counter + ext : name + '_' + counter + ext;
+                    } else {
+                        finalPath = actualDir ? actualDir + '/' + fileName + '_' + counter : fileName + '_' + counter;
+                    }
+                    counter++;
+                }
+                processed.add(finalPath);
+
+                // 读取文件内容并添加到zip
+                const content = await file.arrayBuffer();
+                zip.file(finalPath, content);
+            }
+
+            // 生成zip并下载
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(zipBlob);
+            link.download = '整理结果_' + new Date().toISOString().slice(0,10) + '.zip';
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        // ---------- 事件绑定 ----------
+        window.addEventListener('load', () => {
+            // 对照表上传
+            const excelInput = document.getElementById('excelInput');
+            const excelArea = document.getElementById('excelUploadArea');
+            excelArea.addEventListener('click', () => excelInput.click());
+            excelInput.addEventListener('change', async (e) => {
+                await handleExcelUpload(Array.from(e.target.files));
+                excelInput.value = ''; // 允许重新上传相同文件
+            });
+
+            // 明细文件上传
+            const fileInput = document.getElementById('fileInput');
+            const fileArea = document.getElementById('fileUploadArea');
+            fileArea.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', (e) => {
+                const files = Array.from(e.target.files);
+                files.forEach(f => {
+                    // 避免重复添加相同name+size简单去重? 这里直接追加
+                    detailFiles.push({ name: f.name, file: f });
+                });
+                updateFileDetailUI();
+                fileInput.value = '';
+            });
+
+            // 文件夹上传 (webkitdirectory)
+            const folderInput = document.getElementById('folderInput');
+            const folderArea = document.getElementById('folderUploadArea');
+            folderArea.addEventListener('click', () => folderInput.click());
+            folderInput.addEventListener('change', (e) => {
+                handleFolderUpload(e.target.files);
+                folderInput.value = ''; // 清空以便再次选择不同文件夹
+            });
+
+            // 清空按钮
+            document.getElementById('clearExcelBtn').addEventListener('click', () => {
+                fileToFolderMap = {};
+                updateExcelUI();
+            });
+            document.getElementById('clearFilesBtn').addEventListener('click', () => {
+                detailFiles = [];
+                updateFileDetailUI();
+            });
+            document.getElementById('clearFoldersBtn').addEventListener('click', () => {
+                folderPathsSet.clear();
+                updateFolderUI();
+            });
+            document.getElementById('resetAllBtn').addEventListener('click', resetAll);
+
+            // 打包下载
+            document.getElementById('packDownloadBtn').addEventListener('click', packAndDownload);
+
+            // 拖拽样式省略(简单处理)
+        });
+    })();
+</script>
+<!-- 附加说明：占位文件过滤已在逻辑中通过只提取目录完成，占位文件本身不会加入明细 -->
+</body>
+</html>
